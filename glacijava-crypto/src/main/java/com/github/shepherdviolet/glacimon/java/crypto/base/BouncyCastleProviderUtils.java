@@ -47,6 +47,7 @@ public class BouncyCastleProviderUtils {
                     nameField.set(provider, PROVIDER_NAME);
                     Security.addProvider(provider);
                 } catch (Throwable t) {
+                    // 20261223: JDK17+ 用反射改名会报错, 只能加启动参数绕过: --add-opens java.base/java.security=ALL-UNNAMED
                     throw new RuntimeException("BouncyCastleProviderUtils | Install BouncyCastleProvider failed with custom provider name " + PROVIDER_NAME, t);
                 }
             }

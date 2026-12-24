@@ -40,7 +40,6 @@ dependencies {
             "org.apache.mina:mina-core:$version_mina",
             //version alignment
             "ch.qos.logback:logback-classic:$version_logback",
-            "org.springframework.boot:spring-boot-starter:$version_spring_boot",
 
     ].forEach{ compileOnly it; testImplementation it }
 
@@ -51,6 +50,9 @@ dependencies {
             "org.yaml:snakeyaml:$version_snakeyaml", //Fix security issue
             "org.json:json:$version_orgjson", //Fix security issue
             "org.apache.commons:commons-lang3:$version_commons_lang", //Fix security issue
+            //version alignment
+            "org.springframework.boot:spring-boot-starter:$version_spring_boot", // Downgrade the Spring version brought in transitively by JetCache.
+            "org.springframework:spring-context:$version_spring", // Downgrade the Spring version brought in transitively by JetCache.
 
     ].forEach{ compileOnly (it) { version { strictly it.version } }; testImplementation (it) { version { strictly it.version } } }
 

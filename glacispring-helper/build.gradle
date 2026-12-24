@@ -13,7 +13,7 @@ dependencies {
 
     //required, version strictly
 //    [
-//            "com.alibaba:fastjson:$version_fastjson", //Fix security issue
+//            "com.alibaba.fastjson2:fastjson2:$version_fastjson", //Fix security issue
 //
 //    ].forEach{ api (it) { version { strictly it.version } } }
 
@@ -46,7 +46,7 @@ dependencies {
 
     //compile only, version strictly
     [
-            "com.alibaba:fastjson:$version_fastjson", //Fix security issue
+            "com.alibaba.fastjson2:fastjson2:$version_fastjson", //Fix security issue
             "io.netty:netty-all:$version_netty", //Fix security issue
             "org.yaml:snakeyaml:$version_snakeyaml", //Fix security issue
             "org.json:json:$version_orgjson", //Fix security issue

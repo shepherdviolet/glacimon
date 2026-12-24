@@ -19,7 +19,7 @@
 
 package com.github.shepherdviolet.glacimon.spring.helper.rocketmq.producer;
 
-import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson2.JSON;
 
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;

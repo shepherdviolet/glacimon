@@ -13,7 +13,7 @@ dependencies {
 
     //required, version strictly
 //    [
-//            "com.alibaba:fastjson:$version_fastjson", //Fix security issue
+//            "com.alibaba.fastjson2:fastjson2:$version_fastjson", //Fix security issue
 //
 //    ].forEach{ api (it) { version { strictly it.version } } }
 

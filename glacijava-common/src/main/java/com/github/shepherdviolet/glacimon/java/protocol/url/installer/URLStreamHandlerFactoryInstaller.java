@@ -19,23 +19,17 @@
 
 package com.github.shepherdviolet.glacimon.java.protocol.url.installer;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.net.URLStreamHandler;
 import java.net.URLStreamHandlerFactory;
+import java.util.Hashtable;
 
 /**
  * The installer is a general purpose class to install an own
  * {@link URLStreamHandlerFactory} in any environment.
- *
- * <p>[JDK17 compatibility note - 2026-12-25]</p>
- * <p>原实现会在 URL.setURLStreamHandlerFactory(factory) 失败(通常是 JVM 中已经设置过 factory)时,
- * 反射修改 java.net.URL 的 factory/handlers/streamHandlerLock 静态字段, 让 ParentAwareURLStreamHandlerFactory
- * 链接旧的 factory. 该回退路径在 JDK 17+ 默认强封装下会抛出 InaccessibleObjectException
- * (module java.base does not "opens java.net" to unnamed module), 且依赖 JDK 内部字段名.
- * 现改为只使用公开 API: URL.setURLStreamHandlerFactory(factory). 一个 JVM 生命周期内只能成功设置一次,
- * 若已被其他框架(如 Tomcat/自定义协议框架)占用则会失败并给出明确诊断信息, 不再静默降级.
- * 如需恢复原有"覆盖已设置 factory 并链接旧 factory"的能力, 只能由使用方添加 JVM 参数
- * --add-opens java.base/java.net=ALL-UNNAMED 并自行实现反射逻辑.</p>
  *
  * @author  http://svn.apache.org/repos/asf/commons/sandbox/jnet/trunk/src/main/java/org/apache/commons/jnet
  *
@@ -44,36 +38,113 @@ import java.net.URLStreamHandlerFactory;
  * 2.Clear handlers when install
  *
  * @author shepherdviolet
+ * @deprecated JDK 17+ 默认强封装下, 本类的"覆盖已设置 factory"能力不能直接使用.
+ * 首次调用 {@link URL#setURLStreamHandlerFactory(URLStreamHandlerFactory)} 无需额外参数;
+ * 若 JVM 中已经设置过 factory, 原实现会反射修改 {@code java.net.URL} 的
+ * factory/handlers/streamHandlerLock 静态字段并链接旧 factory, 该反射在 JDK 17+ 会抛出
+ * {@code InaccessibleObjectException}(module java.base does not "opens java.net" to unnamed module).
+ * 如确需恢复原完整能力, 请为 JVM 添加启动参数:
+ * <pre>--add-opens java.base/java.net=ALL-UNNAMED</pre>
+ * 添加后原功能可正常工作. 但该方案依赖 JDK 内部字段名, 后续 JDK 版本可能失效.
+ * 新代码请勿使用, 建议改用标准 URL 协议处理器注册方式或避免全局替换 URLStreamHandlerFactory.
  */
+@Deprecated
 public class URLStreamHandlerFactoryInstaller {
 
     /**
      * Set the url stream handler factory.
      *
-     * <p>Each JVM allows URL.setURLStreamHandlerFactory to be called at most once.
-     * If a factory has already been installed, an IllegalStateException with a diagnostic
-     * message is thrown (JDK17+ strong encapsulation makes the old reflective fallback
-     * unavailable).</p>
-     *
      * @param factory factory
+     * @deprecated JDK 17+ 若需覆盖 JVM 中已设置的 factory, 需添加 JVM 参数
+     * {@code --add-opens java.base/java.net=ALL-UNNAMED}.
      */
+    @Deprecated
+    @SuppressWarnings({"unchecked", "SynchronizationOnLocalVariableOrMethodParameter"})
     public static void setURLStreamHandlerFactory(URLStreamHandlerFactory factory) {
         if (factory == null) {
             throw new IllegalArgumentException("URLStreamHandlerFactory is null");
         }
+
         try {
+
+            // if we can set the factory, its the first!
+
             URL.setURLStreamHandlerFactory(factory);
+
         } catch (Error err) {
-            // JDK17+: cannot reflect into java.net.URL without --add-opens java.base/java.net=ALL-UNNAMED
-            throw new IllegalStateException(
-                    "Unable to install URLStreamHandlerFactory via URL.setURLStreamHandlerFactory, " +
-                            "a factory may have already been installed in this JVM. " +
-                            "(JDK17+ strong encapsulation disables the old reflective fallback; " +
-                            "if you really need to override it, add JVM option " +
-                            "--add-opens java.base/java.net=ALL-UNNAMED and implement the fallback yourself.) " +
-                            "factory=" + factory,
-                    err);
+
+            // let's use reflection to get the field holding the factory
+            try {
+                final Field[] fields = URL.class.getDeclaredFields();
+                Field factoryField = null;
+                Field handlersField = null;
+                Field streamHandlerLockField = null;
+
+                // get required fields
+                for (final Field current : fields) {
+                    // JDK11 needs to determine whether the field is not final
+                    if (Modifier.isStatic(current.getModifiers()) && !Modifier.isFinal(current.getModifiers()) && current.getType().equals(URLStreamHandlerFactory.class)) {
+                        factoryField = current;
+                        factoryField.setAccessible(true);
+                    } else if (Modifier.isStatic(current.getModifiers()) && current.getType().equals(Hashtable.class)) {
+                        handlersField = current;
+                        handlersField.setAccessible(true);
+                    } else if (Modifier.isStatic(current.getModifiers()) && current.getType().equals(Object.class)) {
+                        streamHandlerLockField = current;
+                        streamHandlerLockField.setAccessible(true);
+                    }
+                }
+
+                // check
+                if ( factoryField == null ) {
+                    throw new RuntimeException("Unable to detect static field in the URL class for the URLStreamHandlerFactory (factory). Please report this error together with your exact environment to the Apache Excalibur project.");
+                }
+                if ( handlersField == null ) {
+                    throw new RuntimeException("Unable to detect static field in the URL class for the Hashtable<String,URLStreamHandler> (handlers). Please report this error together with your exact environment to the Apache Excalibur project.");
+                }
+                if ( streamHandlerLockField == null ) {
+                    throw new RuntimeException("Unable to detect static field in the URL class for the Object (streamHandlerLock). Please report this error together with your exact environment to the Apache Excalibur project.");
+                }
+
+                // get synchronized lock
+                Object streamHandlerLock;
+                try {
+                    streamHandlerLock = streamHandlerLockField.get(null);
+                } catch (Throwable e) {
+                    throw new RuntimeException("Unable to set url stream handler factory " + factory + ", get streamHandlerLockField failed", e);
+                }
+                if (streamHandlerLock == null) {
+                    throw new RuntimeException("Unable to set url stream handler factory " + factory + ", get streamHandlerLockField returns null");
+                }
+
+                synchronized (streamHandlerLock) {
+
+                    try {
+                        URLStreamHandlerFactory oldFactory = (URLStreamHandlerFactory) factoryField.get(null);
+                        if (factory instanceof ParentAwareURLStreamHandlerFactory) {
+                            ((ParentAwareURLStreamHandlerFactory) factory).setParentFactory(oldFactory);
+                        }
+                        factoryField.set(null, factory);
+                    } catch (Throwable e) {
+                        throw new RuntimeException("Unable to set url stream handler factory " + factory + ", replace factory failed", e);
+                    }
+
+                    try {
+                        Hashtable<String,URLStreamHandler> handlers = (Hashtable<String, URLStreamHandler>) handlersField.get(null);
+                        handlers.clear();
+                    } catch (Throwable e) {
+                        throw new RuntimeException("Unable to set url stream handler factory " + factory + ", clear handlers (cache) failed", e);
+                    }
+
+                }
+            } catch (RuntimeException e) {
+                // JDK17+: reflective fallback into java.net.URL requires --add-opens java.base/java.net=ALL-UNNAMED
+                throw new RuntimeException("Unable to install URLStreamHandlerFactory (a factory may have already been installed " +
+                        "in this JVM). On JDK 17+ the reflective fallback requires JVM option: " +
+                        "--add-opens java.base/java.net=ALL-UNNAMED. Origin cause: " + e.getMessage(), e);
+            }
         }
+
     }
 
     /**

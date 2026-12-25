@@ -19,7 +19,7 @@
 
 package com.github.shepherdviolet.glacimon.spring.conversion;
 
-import org.springframework.util.PropertyPlaceholderHelper;
+import com.github.shepherdviolet.glacimon.spring.conversion.PlaceholderReplacementUtils;
 
 import java.util.Map;
 
@@ -30,21 +30,23 @@ import java.util.Map;
  */
 public class StringPlaceHolderUtils {
 
-    private static final PropertyPlaceholderHelper STANDARD_HELPER = new PropertyPlaceholderHelper("${", "}", ":", true);
-
     /**
-     * 利用Spring的PropertyPlaceholderHelper处理字符串中的标准占位符, 例如: no-${id:0} -> no-1
+     * 处理字符串中的标准占位符, 例如: no-${id:0} -> no-1.
+     * 原先使用 Spring 的 PropertyPlaceholderHelper, 因 Spring Framework 7 移除其旧构造器
+     * (按 Spring 5.3 编译的字节码在 Spring 7 上会抛 NoSuchMethodError), 改为使用内置纯 Java 实现,
+     * 语义与原实现保持一致.
      * @param string 待处理的字符串
      * @param properties 参数, 用参数中的值替换字符串中的占位符
      * @return 处理后的字符串, 遇到无法处理的占位符时, 会保留原样返回
      */
     public static String replaceStandardly(String string, Map<String, String> properties){
-        return STANDARD_HELPER.replacePlaceholders(string, new PropertyPlaceholderHelper.PlaceholderResolver() {
-            @Override
-            public String resolvePlaceholder(String placeholderName) {
-                return properties.get(placeholderName);
-            }
-        });
+        return PlaceholderReplacementUtils.replacePlaceholders(string, "${", "}", ":", true,
+                new PlaceholderReplacementUtils.PlaceholderResolver() {
+                    @Override
+                    public String resolvePlaceholder(String placeholderName) {
+                        return properties.get(placeholderName);
+                    }
+                });
     }
 
 }

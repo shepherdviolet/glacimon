@@ -25,13 +25,15 @@ dependencies {
 
     //compile only
     [
-            "com.jcraft:jsch:$version_jsch",
+            "org.springframework:spring-context:$version_spring",
+            "org.springframework.boot:spring-boot-autoconfigure:$version_spring_boot",
+            "com.github.mwiede:jsch:$version_jsch",
             "redis.clients:jedis:$version_jedis",
             "com.alibaba:hessian-lite:$version_hessianlite",
             "org.objenesis:objenesis:$version_objenesis",
             "org.apache.rocketmq:rocketmq-client:$version_rocketmq",
             "io.lettuce:lettuce-core:$version_lettuce",
-            "com.alicp.jetcache:jetcache-starter-redis-lettuce:$version_jetcache_starter",
+            "com.alicp.jetcache:jetcache-redis-lettuce:$version_jetcache",
             "com.ctrip.framework.apollo:apollo-client:$version_apollo",
             "com.google.code.gson:gson:$version_gson",
             "com.alibaba.csp:sentinel-core:$version_sentinel",
@@ -50,9 +52,6 @@ dependencies {
             "org.yaml:snakeyaml:$version_snakeyaml", //Fix security issue
             "org.json:json:$version_orgjson", //Fix security issue
             "org.apache.commons:commons-lang3:$version_commons_lang", //Fix security issue
-            //version alignment
-            "org.springframework.boot:spring-boot-starter:$version_spring_boot", // Downgrade the Spring version brought in transitively by JetCache.
-            "org.springframework:spring-context:$version_spring", // Downgrade the Spring version brought in transitively by JetCache.
 
     ].forEach{ compileOnly (it) { version { strictly it.version } }; testImplementation (it) { version { strictly it.version } } }
 

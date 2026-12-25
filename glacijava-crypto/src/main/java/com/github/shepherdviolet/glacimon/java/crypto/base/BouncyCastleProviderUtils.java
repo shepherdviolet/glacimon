@@ -21,14 +21,20 @@ package com.github.shepherdviolet.glacimon.java.crypto.base;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
-import java.lang.reflect.Field;
-import java.security.Provider;
 import java.security.Security;
 
 public class BouncyCastleProviderUtils {
 
     /**
      * Allow modification of BC's name under special circumstances, e.g. sm-crypto-allinone
+     *
+     * <p>[JDK17 compatibility note - 2026-12-25]</p>
+     * <p>原实现在 PROVIDER_NAME 与 BouncyCastleProvider 默认名不同时, 反射修改
+     * java.security.Provider#name 来实现自定义 provider 名. JDK 17+ 默认强封装下该反射会抛出
+     * InaccessibleObjectException(module java.base does not "opens java.security" to unnamed module),
+     * 只有添加 JVM 参数 --add-opens java.base/java.security=ALL-UNNAMED 才能工作.
+     * 这里移除该反射分支: 默认名称路径不受影响; 若确实需要自定义名称, 请使用方自行添加上述
+     * --add-opens 参数并实现改名逻辑(或使用 BC 官方支持的方式).</p>
      */
     @SuppressWarnings({"FieldCanBeLocal", "FieldMayBeFinal"})
     private static String PROVIDER_NAME = BouncyCastleProvider.PROVIDER_NAME;
@@ -39,17 +45,10 @@ public class BouncyCastleProviderUtils {
                 // add provider normally
                 Security.addProvider(new BouncyCastleProvider());
             } else {
-                // add provider with custom name
-                try {
-                    Provider provider = new BouncyCastleProvider();
-                    Field nameField = Provider.class.getDeclaredField("name");
-                    nameField.setAccessible(true);
-                    nameField.set(provider, PROVIDER_NAME);
-                    Security.addProvider(provider);
-                } catch (Throwable t) {
-                    // 20261223: JDK17+ 用反射改名会报错, 只能加启动参数绕过: --add-opens java.base/java.security=ALL-UNNAMED
-                    throw new RuntimeException("BouncyCastleProviderUtils | Install BouncyCastleProvider failed with custom provider name " + PROVIDER_NAME, t);
-                }
+                // JDK17+: reflecting Provider#name is not allowed without --add-opens java.base/java.security=ALL-UNNAMED
+                throw new UnsupportedOperationException(
+                        "BouncyCastleProviderUtils | Custom BouncyCastleProvider name '" + PROVIDER_NAME +
+                                "' is not supported on JDK17+ without --add-opens java.base/java.security=ALL-UNNAMED");
             }
         }
     }

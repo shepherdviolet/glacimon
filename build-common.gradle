@@ -11,8 +11,8 @@ configure(subprojects.findAll { it.PROJECT_GROUP in ['public-java', 'private-jav
 
     java {
         //Gradle9:放入java块:https://docs.gradle.org/8.8/userguide/upgrading_version_8.html#java_convention_deprecation
-        sourceCompatibility = 1.8
-        targetCompatibility = 1.8
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     // encoding
@@ -25,15 +25,16 @@ configure(subprojects.findAll { it.PROJECT_GROUP in ['public-java', 'private-jav
     }
 
     dependencies {
-        //test
+        // 主代码按最低兼容版本编译, 测试统一在目标版本(Spring 7 + Spring Boot 4.2.1)上运行
+        testImplementation platform("org.springframework.boot:spring-boot-dependencies:$version_spring_boot_target")
         [
-                "org.springframework.boot:spring-boot-starter-test:$version_spring_boot", // NOTICE: All subprojects configured with 'useJUnitPlatform()' must depend on Junit5! (Avoid error "Cannot create Launcher without at least one TestEngine")
-                "ch.qos.logback:logback-classic:$version_logback",
-                "org.springframework:spring-core:$version_spring", //Fix security issue
-                "org.springframework:spring-context:$version_spring", //Fix security issue
-                "org.springframework:spring-test:$version_spring", //Fix security issue
-                "org.yaml:snakeyaml:$version_snakeyaml", //Fix security issue
-                "net.minidev:json-smart:$version_jsonsmart", //Fix security issue
+                "org.springframework.boot:spring-boot-starter-test", // NOTICE: All subprojects configured with 'useJUnitPlatform()' must depend on Junit5! (Avoid error "Cannot create Launcher without at least one TestEngine")
+                "ch.qos.logback:logback-classic",
+                "org.springframework:spring-core", //Fix security issue
+                "org.springframework:spring-context", //Fix security issue
+                "org.springframework:spring-test", //Fix security issue
+                "org.yaml:snakeyaml", //Fix security issue
+                "net.minidev:json-smart", //Fix security issue
         ].forEach{ testImplementation it }
 
         //Gradle9:Junit5必须显式依赖junit-platform-launcher:https://docs.gradle.org/8.8/userguide/upgrading_version_8.html#test_framework_implementation_dependencies
@@ -42,6 +43,7 @@ configure(subprojects.findAll { it.PROJECT_GROUP in ['public-java', 'private-jav
 
     // 忽略编译日志中的警告信息
     tasks.withType(JavaCompile) {
+        options.release = 17
         options.compilerArgs += [
                 '-Xlint:-options',     // 忽略关于过时选项的警告
         ]
@@ -72,8 +74,8 @@ configure(subprojects.findAll { it.PROJECT_GROUP in ['public-spring', 'private-s
 
     java {
         //Gradle9:放入java块:https://docs.gradle.org/8.8/userguide/upgrading_version_8.html#java_convention_deprecation
-        sourceCompatibility = 1.8
-        targetCompatibility = 1.8
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     // encoding
@@ -86,15 +88,16 @@ configure(subprojects.findAll { it.PROJECT_GROUP in ['public-spring', 'private-s
     }
 
     dependencies {
-        //test
+        // 主代码按最低兼容版本编译(compileOnly), 测试统一在目标版本(Spring 7 + Spring Boot 4.2.1)上运行
+        testImplementation platform("org.springframework.boot:spring-boot-dependencies:$version_spring_boot_target")
         [
-                "org.springframework.boot:spring-boot-starter-test:$version_spring_boot", // NOTICE: All subprojects configured with 'useJUnitPlatform()' must depend on Junit5! (Avoid error "Cannot create Launcher without at least one TestEngine")
-                "ch.qos.logback:logback-classic:$version_logback",
-                "org.springframework:spring-core:$version_spring", //Fix security issue
-                "org.springframework:spring-context:$version_spring", //Fix security issue
-                "org.springframework:spring-test:$version_spring", //Fix security issue
-                "org.yaml:snakeyaml:$version_snakeyaml", //Fix security issue
-                "net.minidev:json-smart:$version_jsonsmart", //Fix security issue
+                "org.springframework.boot:spring-boot-starter-test", // NOTICE: All subprojects configured with 'useJUnitPlatform()' must depend on Junit5! (Avoid error "Cannot create Launcher without at least one TestEngine")
+                "ch.qos.logback:logback-classic",
+                "org.springframework:spring-core", //Fix security issue
+                "org.springframework:spring-context", //Fix security issue
+                "org.springframework:spring-test", //Fix security issue
+                "org.yaml:snakeyaml", //Fix security issue
+                "net.minidev:json-smart", //Fix security issue
         ].forEach{ testImplementation it }
 
         //Gradle9:Junit5必须显式依赖junit-platform-launcher:https://docs.gradle.org/8.8/userguide/upgrading_version_8.html#test_framework_implementation_dependencies
@@ -103,6 +106,7 @@ configure(subprojects.findAll { it.PROJECT_GROUP in ['public-spring', 'private-s
 
     // 忽略编译日志中的警告信息
     tasks.withType(JavaCompile) {
+        options.release = 17
         options.compilerArgs += [
                 '-Xlint:-options',     // 忽略关于过时选项的警告
         ]

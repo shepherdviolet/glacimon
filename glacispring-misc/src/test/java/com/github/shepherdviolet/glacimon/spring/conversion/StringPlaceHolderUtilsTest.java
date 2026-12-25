@@ -49,6 +49,9 @@ public class StringPlaceHolderUtilsTest implements LambdaBuildable {
                     i.put("key", "mykey");
                     i.put("mykey", "123");
                 })));
+        Assertions.assertEquals("prefix-fallback",
+                StringPlaceHolderUtils.replaceStandardly("prefix-${id:${missing:fallback}}", buildHashMap(i -> {
+                })));
     }
 
 }

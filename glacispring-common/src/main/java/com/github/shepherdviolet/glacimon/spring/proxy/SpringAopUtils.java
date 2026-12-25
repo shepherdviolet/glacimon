@@ -19,11 +19,10 @@
 
 package com.github.shepherdviolet.glacimon.spring.proxy;
 
-import org.springframework.aop.framework.AdvisedSupport;
+import org.springframework.aop.TargetSource;
+import org.springframework.aop.framework.Advised;
 import org.springframework.aop.framework.AopContext;
 import org.springframework.aop.support.AopUtils;
-
-import java.lang.reflect.Field;
 
 /**
  * <p>Spring AOP 工具</p>
@@ -92,10 +91,10 @@ public class SpringAopUtils {
             throw new ProxyTypeNotMatchException("Object " + proxy.getClass().getName() + " is not an AOP proxy instance");
         }
         if (isCglibProxy(proxy)) {
-            return getCglibProxyTarget0(proxy);
+            return getTargetFromAdvised(proxy);
         }
         if (isJdkProxy(proxy)) {
-            return getJdkProxyTarget0(proxy);
+            return getTargetFromAdvised(proxy);
         }
         throw new ProxyTypeNotMatchException("Object " + proxy.getClass().getName() + " is not a JDK Dynamic or CGLIB proxy instance");
     }
@@ -120,19 +119,26 @@ public class SpringAopUtils {
         if (!isCglibProxy(proxy)) {
             throw new ProxyTypeNotMatchException("Object " + proxy.getClass().getName() + " is not a CGLIB proxy instance");
         }
-        return getCglibProxyTarget0(proxy);
+        return getTargetFromAdvised(proxy);
     }
 
-    private static <T> T getCglibProxyTarget0(Object proxy) throws ProxyTargetGetException {
+    /**
+     * 通过 Spring 公共接口 Advised 获取目标对象.
+     * Spring 的 JDK Dynamic / CGLIB 代理都实现了 Advised, 不要反射代理内部字段:
+     * JDK17+ 下反射 Proxy#h 会因模块强封装抛 InaccessibleObjectException, 且字段名并非 Spring 稳定契约.
+     */
+    private static <T> T getTargetFromAdvised(Object proxy) throws ProxyTargetGetException {
         try {
-            Field cglibCallbackField = proxy.getClass().getDeclaredField("CGLIB$CALLBACK_0");
-            cglibCallbackField.setAccessible(true);
-            Object cglibCallback = cglibCallbackField.get(proxy);
-            Field advisedField = cglibCallback.getClass().getDeclaredField("advised");
-            advisedField.setAccessible(true);
-            return (T) ((AdvisedSupport)advisedField.get(cglibCallback)).getTargetSource().getTarget();
+            if (!(proxy instanceof Advised)) {
+                throw new ProxyTypeNotMatchException("Object " + proxy.getClass().getName() + " is not an Advised proxy instance");
+            }
+            TargetSource targetSource = ((Advised) proxy).getTargetSource();
+            if (targetSource == null) {
+                throw new IllegalStateException("TargetSource is null");
+            }
+            return (T) targetSource.getTarget();
         } catch (Throwable t) {
-            throw new ProxyTargetGetException("Failed to get target instance of JDK dynamic proxy " + proxy.getClass().getName(), t);
+            throw new ProxyTargetGetException("Failed to get target instance of AOP proxy " + proxy.getClass().getName() + ", cause: " + t, t);
         }
     }
 
@@ -156,20 +162,7 @@ public class SpringAopUtils {
         if (!isJdkProxy(proxy)) {
             throw new ProxyTypeNotMatchException("Object " + proxy.getClass().getName() + " is not a JDK dynamic proxy instance");
         }
-        return getJdkProxyTarget0(proxy);
-    }
-
-    private static <T> T getJdkProxyTarget0(Object proxy) throws ProxyTargetGetException {
-        try {
-            Field hField = proxy.getClass().getSuperclass().getDeclaredField("h");
-            hField.setAccessible(true);
-            Object h = hField.get(proxy);
-            Field advisedField = h.getClass().getDeclaredField("advised");
-            advisedField.setAccessible(true);
-            return (T) ((AdvisedSupport) advisedField.get(h)).getTargetSource().getTarget();
-        } catch (Throwable t) {
-            throw new ProxyTargetGetException("Failed to get target instance of JDK dynamic proxy " + proxy.getClass().getName(), t);
-        }
+        return getTargetFromAdvised(proxy);
     }
 
     public static class ProxyTypeNotMatchException extends Exception {

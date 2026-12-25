@@ -10,7 +10,7 @@ CryptoProp支持在'@Value'和'XML'中使用占位符(${...})获取解密的属�
 
 ```
 
-* 要求: JDK 8+
+* 要求: JDK 17+
 * 要求: apollo-client 1.4.0+
 
 ```

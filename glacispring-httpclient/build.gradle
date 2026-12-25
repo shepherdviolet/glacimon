@@ -26,6 +26,7 @@ dependencies {
 
     //compile only
     [
+            "org.springframework:spring-context:$version_spring",
             "ch.qos.logback:logback-classic:$version_logback",
             "com.google.code.gson:gson:$version_gson",
             "org.springframework.boot:spring-boot-autoconfigure:$version_spring_boot",

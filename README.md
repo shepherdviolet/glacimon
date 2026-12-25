@@ -1,9 +1,11 @@
-# Glacimon 2027.0.0
+# Glacimon 2027.1.0
 
-* Glacimon [ɡleɪsɪmən]: Comprehensive Java library, JDK8+
+* Glacimon [ɡleɪsɪmən]: Comprehensive Java library, JDK17+
 * [Github Home](https://github.com/shepherdviolet/glacimon)
 * [Search in Maven Central](https://search.maven.org/search?q=g:com.github.shepherdviolet.glacimon)
 * [PGP Key](https://keyserver.ubuntu.com/pks/lookup?search=0x90998B78AABD6E96&fingerprint=on&op=index)
+
+> 2027.1.0开始放弃JDK8, 全面适配JDK17+ Springboot4.2 Spring7
 
 <br>
 <br>
@@ -123,7 +125,6 @@
 ### Module: `glacispring-common`
 
 [![Depends](https://img.shields.io/badge/Depends-glacijava--common-6a5acd.svg?style=flat)](https://github.com/shepherdviolet/glacimon)
-[![Depends](https://img.shields.io/badge/Depends-spring--context-dc143c.svg?style=flat)](https://search.maven.org/search?q=g:org.springframework%20a:spring-context)
 [![Depends](https://img.shields.io/badge/Depends-slf4j--api-dc143c.svg?style=flat)](https://search.maven.org/search?q=g:org.slf4j%20a:slf4j-api)
 
 > Common utils for Java Spring and third-party libraries

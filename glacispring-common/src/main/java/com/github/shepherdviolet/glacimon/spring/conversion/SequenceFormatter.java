@@ -19,7 +19,6 @@
 
 package com.github.shepherdviolet.glacimon.spring.conversion;
 
-import org.springframework.util.PropertyPlaceholderHelper;
 import com.github.shepherdviolet.glacimon.java.collections.LambdaBuilder;
 import com.github.shepherdviolet.glacimon.java.conversion.StringUtils;
 import com.github.shepherdviolet.glacimon.java.misc.CheckUtils;
@@ -92,9 +91,6 @@ public class SequenceFormatter {
 
     /* ************************************************************************************************************** */
 
-    private static final PropertyPlaceholderHelper PLACEHOLDER_HELPER = new PropertyPlaceholderHelper(
-            "{", "}", ":", false);
-
     private final Map<String, ValueProvider> valueProviders;
     private final Map<String, ValueProcessor> valueProcessors;
 
@@ -159,8 +155,8 @@ public class SequenceFormatter {
             if (CheckUtils.isEmpty(format)) {
                 throw new IllegalArgumentException("format is null or empty");
             }
-            // resolve placeholders
-            return PLACEHOLDER_HELPER.replacePlaceholders(format, placeholderName -> {
+            // resolve placeholders (内置纯 Java 实现, 避免 Spring Framework 7 移除 PropertyPlaceholderHelper 旧构造器导致 NoSuchMethodError)
+            return PlaceholderReplacementUtils.replacePlaceholders(format, "{", "}", ":", false, placeholderName -> {
                 // parse first operator
                 int operatorStart = placeholderName.indexOf('<');
                 int operatorEnd = placeholderName.indexOf('>', operatorStart);

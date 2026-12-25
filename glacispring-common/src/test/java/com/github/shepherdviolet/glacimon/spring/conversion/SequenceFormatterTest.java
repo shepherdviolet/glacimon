@@ -62,4 +62,15 @@ public class SequenceFormatterTest {
 
     }
 
+    @Test
+    public void formatDefaultAndError() throws SequenceFormatter.SequenceFormatException {
+        Map<String, Object> dataMap = LambdaBuilder.hashMap(m -> {
+            m.put("sequence", 10000111);
+        });
+        Assertions.assertEquals("prefix99",
+                SequenceFormatter.defaultFormatter().format("{module:prefix}{missing:99}", dataMap));
+        Assertions.assertThrows(SequenceFormatter.SequenceFormatException.class, () ->
+                SequenceFormatter.defaultFormatter().format("{missing}", dataMap));
+    }
+
 }

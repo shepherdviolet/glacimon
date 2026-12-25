@@ -26,6 +26,7 @@ dependencies {
 
     //compile only
     [
+            "org.springframework:spring-context:$version_spring",
             "com.google.code.gson:gson:$version_gson",
             "org.mybatis:mybatis:$version_mybatis",
 

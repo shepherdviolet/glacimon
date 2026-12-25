@@ -44,20 +44,20 @@ public class CryptoEnumerablePropertySourceForBoot2<T> extends CryptoEnumerableP
         return null;
     }
 
-    @Override
+    /**
+     * 保留同名 public 方法以覆盖 Spring Boot 2.x/3.x 的 OriginLookup default 方法.
+     * 注意: 不加 @Override, 因为 Spring Boot 4.0+ 已从 OriginLookup 删除 isImmutable()/getPrefix().
+     * 方法体通过 OriginLookupCompat 反射委托(不再调用 OriginLookup.super, 避免 Boot4 下 NoSuchMethodError).
+     */
     public boolean isImmutable() {
-        if (getDelegate() instanceof OriginLookup) {
-            return ((OriginLookup<?>) getDelegate()).isImmutable();
-        }
-        return OriginLookup.super.isImmutable();
+        return OriginLookupCompat.isImmutable(getDelegate());
     }
 
-    @Override
+    /**
+     * 同上: 不在编译期依赖 Spring Boot 4 已删除的接口方法.
+     */
     public String getPrefix() {
-        if (getDelegate() instanceof OriginLookup) {
-            return ((OriginLookup<?>) getDelegate()).getPrefix();
-        }
-        return OriginLookup.super.getPrefix();
+        return OriginLookupCompat.getPrefix(getDelegate());
     }
 
 }

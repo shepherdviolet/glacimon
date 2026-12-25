@@ -123,9 +123,7 @@ public class SpringLettuceClusterClientImpl<K, V> implements SpringLettuceCluste
         if (redisClient == null) {
             throw new IllegalStateException("SpringLettuceRedisClient " + beanName + " | Create redis client failed, return null");
         }
-        if (defaultTimeoutMillis > 0) {
-            redisClient.setDefaultTimeout(Duration.ofMillis(defaultTimeoutMillis));
-        }
+        // Lettuce 7 已移除 AbstractRedisClient#setDefaultTimeout(Duration), 超时统一在 ClientOptions/TimeoutOptions 中设置(见 createClient)
         if (redisConnectionStateListener != null) {
             redisClient.addListener(redisConnectionStateListener);
         }
@@ -149,9 +147,10 @@ public class SpringLettuceClusterClientImpl<K, V> implements SpringLettuceCluste
     protected AbstractRedisClient createClient(List<RedisURI> uriList) {
         if (uriList.size() == 1) {
             RedisClient client = RedisClient.create(uriList.get(0));
-            client.setOptions(ClientOptions.builder()
-                    .disconnectedBehavior(ClientOptions.DisconnectedBehavior.REJECT_COMMANDS)
-                    .build());
+            ClientOptions.Builder optionsBuilder = ClientOptions.builder()
+                    .disconnectedBehavior(ClientOptions.DisconnectedBehavior.REJECT_COMMANDS);
+            applyDefaultTimeout(optionsBuilder);
+            client.setOptions(optionsBuilder.build());
             return client;
         } else {
             /*
@@ -160,17 +159,28 @@ public class SpringLettuceClusterClientImpl<K, V> implements SpringLettuceCluste
              * 关闭集群节点验证(validateClusterNodeMembership): 当服务端拓扑发生变化时, 由于不验证, 能够更快恢复(但是, 官方默认开启验证, 应该是有某种原因的, 所以这里默认不用这个方案)
              */
             RedisClusterClient client = RedisClusterClient.create(uriList);
-            client.setOptions(ClusterClientOptions.builder()
+            ClusterClientOptions.Builder optionsBuilder = ClusterClientOptions.builder()
                     .disconnectedBehavior(ClientOptions.DisconnectedBehavior.REJECT_COMMANDS)
                     .topologyRefreshOptions(ClusterTopologyRefreshOptions.builder()
                             .enablePeriodicRefresh()//开启定期刷新, 默认关闭
                             .refreshPeriod(Duration.ofMinutes(1))//默认1分钟
                             .enableAdaptiveRefreshTrigger()//开启拓扑刷新, 默认关闭
                             .enableAllAdaptiveRefreshTriggers()//启用全部拓扑刷新定时器
-                            .build())
+                            .build());
 //                    .validateClusterNodeMembership(false)//直接关闭集群节点检查, 默认true(避免Redis集群拓扑变化时报出错误: Connection to ?:? not allowed. This connection point is not known in the cluster view)
-                    .build());
+            applyDefaultTimeout(optionsBuilder);
+            client.setOptions(optionsBuilder.build());
             return client;
+        }
+    }
+
+    /**
+     * Lettuce 7 将默认命令超时从 AbstractRedisClient#setDefaultTimeout 移到了 ClientOptions#timeoutOptions.
+     * 这里保持原有 defaultTimeoutMillis 语义(毫秒, >0 生效).
+     */
+    private void applyDefaultTimeout(ClientOptions.Builder optionsBuilder) {
+        if (defaultTimeoutMillis > 0) {
+            optionsBuilder.timeoutOptions(TimeoutOptions.enabled(Duration.ofMillis(defaultTimeoutMillis)));
         }
     }
 

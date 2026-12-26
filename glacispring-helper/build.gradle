@@ -45,7 +45,7 @@ dependencies {
 
     ].forEach{ compileOnly it; testImplementation it }
 
-    //compile only, version strictly
+    //compile only, version strictly (适配gradle9: "def d = it")
     [
             "com.alibaba.fastjson2:fastjson2:$version_fastjson", //Fix security issue
             "io.netty:netty-all:$version_netty", //Fix security issue
@@ -53,7 +53,7 @@ dependencies {
             "org.json:json:$version_orgjson", //Fix security issue
             "org.apache.commons:commons-lang3:$version_commons_lang", //Fix security issue
 
-    ].forEach{ compileOnly (it) { version { strictly it.version } }; testImplementation (it) { version { strictly it.version } } }
+    ].forEach{ compileOnly (it) { def d = it; version { strictly d.version } }; testImplementation (it) { def d = it; version { strictly d.version } } }
 
     //test
     [
